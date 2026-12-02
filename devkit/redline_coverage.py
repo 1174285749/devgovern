@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REQUIRED_REDLINES = tuple(range(1, 9))
-PENDING = {6: "175"}
+PENDING: dict[int, str] = {}
 
 
 @dataclass(frozen=True)
@@ -114,9 +114,34 @@ def _direct_redline_numbers(node: ast.FunctionDef | ast.AsyncFunctionDef) -> tup
     return tuple(dict.fromkeys(numbers))
 
 
+def marked_tests_in_text(text: str, *, filename: str = "<string>") -> dict[tuple[str, ...], tuple[int, ...]]:
+    """Map test qualnames in one source text to direct ``pytest.mark.redline`` arguments."""
+    tree = ast.parse(text, filename=filename)
+    return _marked_tests_in_tree(tree)
+
+
+def text_carries_redline_mark(text: str) -> bool:
+    """True when the source text has at least one test function with a direct redline decorator.
+
+    String literals that merely mention ``pytest.mark.redline`` (fixtures that generate test
+    files, for example) do not count; a file that cannot be parsed is treated as carrying the
+    mark when it mentions it, so protection fails closed.
+    """
+    if "pytest.mark.redline" not in text:
+        return False
+    try:
+        return bool(marked_tests_in_text(text))
+    except SyntaxError:
+        return True
+
+
 def marked_tests(path: Path) -> dict[tuple[str, ...], tuple[int, ...]]:
     """Map test qualnames in one file to direct ``pytest.mark.redline`` arguments."""
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    return _marked_tests_in_tree(tree)
+
+
+def _marked_tests_in_tree(tree: ast.AST) -> dict[tuple[str, ...], tuple[int, ...]]:
     marks: dict[tuple[str, ...], tuple[int, ...]] = {}
 
     def visit_function(node: ast.FunctionDef | ast.AsyncFunctionDef, prefix: tuple[str, ...] = ()) -> None:

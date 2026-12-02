@@ -1,0 +1,131 @@
+# 受保护文件清单（spec 175 FR-1）——放宽基线、削弱红线测试必须带用户批准标记。
+#
+# 每项：globs + loosen 方向 + format。
+#   loosen = "added"   新增条目/计量变大 = 放宽（各类基线、豁免清单）
+#   loosen = "removed" 删除行/条目 = 削弱（红线测试由 devkit/check_protected.py 按
+#                      pytest.mark.redline 标记动态收集，不在此手写）
+#   format = "json"    结构化比较：list 元素是集合项、数值叶子是计量器（减小=收紧，放行）；
+#                      fields 写明参与比较的顶层字段（spec 175：做不到一行一项的写明比较字段）
+#   format = "lines"   规范化行多重集比较；line_pattern 可限定参与比较的行
+#
+# 本清单与检查脚本自身双向受保护：任何改动（无论增删行）都要批准标记。
+# 修改本文件即修改治理机制本身——提交信息必须带：
+#   Protected-Change-Approved: <原因>
+
+# ---- 各类只减不增基线（added 方向）----
+
+[[protect]]
+globs = ["scripts/redundancy_baseline.json"]
+loosen = "added"
+format = "json"
+fields = ["duplicates", "oversize", "core_root_files"]
+
+[[protect]]
+globs = ["scripts/docs_size_baseline.json"]
+loosen = "added"
+format = "json"
+
+[[protect]]
+globs = ["scripts/spec_task_baseline.json"]
+loosen = "added"
+format = "json"
+
+[[protect]]
+globs = ["scripts/codemap_baseline.json"]
+loosen = "added"
+format = "json"
+
+[[protect]]
+globs = ["scripts/closing_balance_writer_baseline.json"]
+loosen = "added"
+format = "json"
+fields = ["files"]
+
+[[protect]]
+globs = ["scripts/workpaper_chain_guard_baseline.json"]
+loosen = "added"
+format = "json"
+fields = ["structured_wp_template_branch_count", "structured_wp_line_count", "register_builder_reference_count"]
+
+[[protect]]
+globs = ["scripts/unregistered_write_baseline.json"]
+loosen = "added"
+format = "json"
+fields = ["entries"]
+
+[[protect]]
+globs = ["scripts/workspace_layout.json"]
+loosen = "added"
+format = "json"
+fields = ["entries"]
+
+[[protect]]
+globs = ["scripts/gitleaks_baseline.json"]
+loosen = "added"
+format = "json"
+
+# ---- 豁免/放行清单（added 方向）----
+
+[[protect]]
+globs = ["tests/known_failures.txt"]
+loosen = "added"
+format = "lines"
+
+[[protect]]
+globs = [".importlinter"]
+loosen = "added"
+format = "lines"
+# 只比较 ignore_imports 的豁免条目行；新增合同、注释与排版不参与
+line_pattern = "^\\s*\\S+\\.\\S+\\s+->\\s+\\S+\\.\\S+\\s*$"
+
+# ---- 治理机制自身（双向：增删任何行都要批准）----
+
+[[protect]]
+globs = ["devkit/protected.toml"]
+loosen = "added"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/protected.toml"]
+loosen = "removed"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/check_protected.py"]
+loosen = "added"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/check_protected.py"]
+loosen = "removed"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/redline_coverage.py"]
+loosen = "added"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/redline_coverage.py"]
+loosen = "removed"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/redline_results.py"]
+loosen = "added"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/redline_results.py"]
+loosen = "removed"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/gitleaks_scan.py"]
+loosen = "added"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/gitleaks_scan.py"]
+loosen = "removed"
+format = "lines"
