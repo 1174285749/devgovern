@@ -1,21 +1,76 @@
-# spec 179 FR-3：登记需要破坏性演练守护的门禁。新增门禁时必须在 devkit/drills/ 交付演练。
+# spec 181：R1–R15 门禁登记。每个门禁至少在 devkit/drills/ 有一个破坏性演练。
+
+[[gate]]
+name = "contract-entry"
+description = "R1 唯一契约入口与跨工具生成物一致"
+rule = "R1"
 
 [[gate]]
 name = "redline-substance"
-description = "审计红线行为测试：未知金额不得物化为零等实质约束"
+description = "R2 红线行为命令：未知不得物化为零等实质约束"
+rule = "R2"
 
 [[gate]]
-name = "import-layers"
-description = "server 分层方向 api -> core -> storage -> utils"
+name = "push-gate"
+description = "R3 干净检出、内容缓存和全机测试锁"
+rule = "R3"
+
+[[gate]]
+name = "signal-routing"
+description = "R4 失败、不稳定、超时、超预算信号路由"
+rule = "R4"
 
 [[gate]]
 name = "protected-files"
-description = "基线、豁免和红线测试文件只能收紧，放宽必须有批准"
-
-[[gate]]
-name = "secret-scan"
-description = "gitleaks 暂存/推送密钥扫描（红线 6）"
+description = "R5 基线、豁免和红线测试文件只能收紧"
+rule = "R5"
 
 [[gate]]
 name = "unregistered-write-guard"
-description = "测试进程写入真实或未登记数据位置即失败"
+description = "R6 写入路径先登记"
+rule = "R6"
+
+[[gate]]
+name = "expiry-scan"
+description = "R7 临时例外、兼容层和批准默认过期"
+rule = "R7"
+
+[[gate]]
+name = "import-layers"
+description = "R8 项目声明的架构依赖方向"
+rule = "R8"
+
+[[gate]]
+name = "secret-scan"
+description = "R9 gitleaks 暂存/推送密钥扫描"
+rule = "R9"
+
+[[gate]]
+name = "duplication-ratchet"
+description = "R10 jscpd 克隆基线只减不增"
+rule = "R10"
+
+[[gate]]
+name = "health-check"
+description = "R11 心跳、预算、演练、到期、漂移体检"
+rule = "R11"
+
+[[gate]]
+name = "parallel-isolation"
+description = "R12 并行上限、隔离环境和在途改动可见"
+rule = "R12"
+
+[[gate]]
+name = "adr-grill-record"
+description = "R13 重大决策 ADR 必须有质询记录"
+rule = "R13"
+
+[[gate]]
+name = "lightweight-docs"
+description = "R14 spec/任务文档保持轻量且有终点"
+rule = "R14"
+
+[[gate]]
+name = "backlog-ledger"
+description = "R15 延期事项唯一清单与不丢不堆积"
+rule = "R15"

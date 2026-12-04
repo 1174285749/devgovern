@@ -117,22 +117,22 @@ loosen = "removed"
 format = "lines"
 
 [[protect]]
-globs = ["devkit/redline_coverage.py"]
+globs = ["scripts/governance/redline_coverage.py"]
 loosen = "added"
 format = "lines"
 
 [[protect]]
-globs = ["devkit/redline_coverage.py"]
+globs = ["scripts/governance/redline_coverage.py"]
 loosen = "removed"
 format = "lines"
 
 [[protect]]
-globs = ["devkit/redline_results.py"]
+globs = ["scripts/governance/redline_results.py"]
 loosen = "added"
 format = "lines"
 
 [[protect]]
-globs = ["devkit/redline_results.py"]
+globs = ["scripts/governance/redline_results.py"]
 loosen = "removed"
 format = "lines"
 

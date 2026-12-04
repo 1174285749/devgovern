@@ -1,0 +1,8 @@
+--- a/docs/decisions/999-drill-missing-grill.md
++++ b/docs/decisions/999-drill-missing-grill.md
+@@ -0,0 +1,5 @@
++# ADR-999 drill decision
++
++## 结论
++
++缺少质询记录。

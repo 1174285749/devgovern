@@ -17,15 +17,19 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from devkit.config import load_config
 from devkit.findings import HealthFinding
 
 DEFAULT_PARALLEL_LIMIT = 6
-PARALLEL_ENV = "AUDIT_DEV_PARALLEL_LIMIT"
 BEHIND_LIMIT = 10
 STALE_COMMIT_SECONDS = 3 * 24 * 3600
 UNCOMMITTED_SECONDS = 4 * 3600
 UNPUSHED_COUNT_LIMIT = 20
 UNPUSHED_AGE_SECONDS = 3 * 24 * 3600
+
+
+def _parallel_env_name(root: Path) -> str:
+    return load_config(root).string("project.parallel_limit_env", "DEVKIT_PARALLEL_LIMIT") or "DEVKIT_PARALLEL_LIMIT"
 
 
 @dataclass(frozen=True)
@@ -170,7 +174,7 @@ def _read_dotenv_parallel_limit(root: Path) -> int | None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
-        if key.strip() != PARALLEL_ENV:
+        if key.strip() != _parallel_env_name(root):
             continue
         value = value.strip().strip('"').strip("'")
         try:
@@ -184,7 +188,7 @@ def _read_dotenv_parallel_limit(root: Path) -> int | None:
 def parallel_limit(root: Path, *, explicit: int | None = None) -> int:
     if explicit is not None and explicit > 0:
         return explicit
-    env_value = os.environ.get(PARALLEL_ENV, "").strip()
+    env_value = os.environ.get(_parallel_env_name(root), "").strip()
     if env_value:
         try:
             parsed = int(env_value)
@@ -192,7 +196,7 @@ def parallel_limit(root: Path, *, explicit: int | None = None) -> int:
                 return parsed
         except ValueError:
             pass
-    return _read_dotenv_parallel_limit(root) or DEFAULT_PARALLEL_LIMIT
+    return _read_dotenv_parallel_limit(root) or load_config(root).integer("project.parallel_limit_default", DEFAULT_PARALLEL_LIMIT)
 
 
 def _stash_findings(root: Path) -> list[HealthFinding]:
@@ -312,19 +316,25 @@ def scan_drift(
     now: datetime | None = None,
     parallel_limit: int | None = None,
     state_dir: Path | None = None,
-    master_ref: str = "master",
-    remote_ref: str = "AuditCore/master",
+    master_ref: str | None = None,
+    remote_ref: str | None = None,
 ) -> list[HealthFinding]:
     """Read-only drift scan used by ``make health`` and the nightly report."""
     now = now or datetime.now(timezone.utc)
+    cfg = load_config(root)
+    master_ref = master_ref or cfg.string("project.master_ref", "master") or "master"
+    if remote_ref is None:
+        remote_ref = cfg.string("project.remote_ref")
+    if remote_ref is None:
+        remotes = _git(root, "remote", check=False).stdout.splitlines()
+        remote_ref = (remotes[0] + "/" + master_ref) if remotes else master_ref
     findings: list[HealthFinding] = []
     findings.extend(_stash_findings(root))
     findings.extend(_unpushed_findings(root, now=now, master_ref=master_ref, remote_ref=remote_ref))
     active = active_task_worktrees(root, master_ref=master_ref)
     findings.extend(_active_findings(active, now=now, limit=globals()["parallel_limit"](root, explicit=parallel_limit)))
     findings.extend(_nightly_findings(root, state_dir=state_dir, master_ref=master_ref))
-    # spec 177 第 2 阶段尚未合入时 server/DOMAINS.toml 不存在；同领域重叠检查按 spec 179
-    # 的约定保持关闭，落地后在此补充分支改动领域交集。
+    # Same-domain overlap checks can be added here when a project declares domain ownership.
     return findings
 
 

@@ -20,12 +20,15 @@ from typing import Any, Callable
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from devkit.reportlog import ReportLogSummary, summarize_reportlog
+import importlib
+
+from devkit.config import load_config
+from devkit.heartbeat import default_state_dir as configured_state_dir
+from devkit.junit_results import ResultSummary, parse_junit
 
 FLAKY_WINDOW_DAYS = 14
 FLAKY_MIN_DISTINCT_COMMITS = 3
 SLOW_SUITE_SECONDS = 90 * 60
-DEFAULT_REPO = "1174285749/AuditCore"
 LABELS = {
     "nightly-failure": ("5319E7", "夜间全量测试中按文件追踪的失败"),
     "flaky": ("F9D0C4", "推送闸门首轮失败、串行重跑通过的负载敏感测试"),
@@ -43,11 +46,12 @@ class Signal:
     title: str
     label: str
     body: str
+    marker_prefix: str = "devkit-signal"
 
     @property
     def marker(self) -> str:
         digest = hashlib.sha256(f"{self.kind}\0{self.key}".encode("utf-8")).hexdigest()[:16]
-        return f"<!-- auditcore-signal:{digest} -->"
+        return f"<!-- {self.marker_prefix}:{digest} -->"
 
 
 @dataclass
@@ -192,7 +196,7 @@ def _run_facts(last_run: dict[str, Any]) -> list[str]:
     ]
 
 
-def build_signals(summary: ReportLogSummary, flaky: tuple[str, ...], last_run: dict[str, Any]) -> list[Signal]:
+def build_signals(summary: ResultSummary, flaky: tuple[str, ...], last_run: dict[str, Any], *, marker_prefix: str = "devkit-signal") -> list[Signal]:
     signals: list[Signal] = []
     for file_name in summary.failed_files:
         nodeids = summary.failures_by_file.get(file_name, ())
@@ -206,7 +210,7 @@ def build_signals(summary: ReportLogSummary, flaky: tuple[str, ...], last_run: d
             *nodeids,
             "```",
         ])
-        signals.append(Signal("nightly-failure", file_name, f"[nightly] {file_name}", "nightly-failure", body))
+        signals.append(Signal("nightly-failure", file_name, f"[nightly] {file_name}", "nightly-failure", body, marker_prefix))
     for nodeid in flaky:
         body = "\n".join([
             "同一 nodeid 在 14 天内出现在至少 3 个不同推送提交的 flaky.log 中。",
@@ -215,15 +219,15 @@ def build_signals(summary: ReportLogSummary, flaky: tuple[str, ...], last_run: d
             "",
             f"nodeid：`{nodeid}`",
         ])
-        signals.append(Signal("flaky", nodeid, f"[flaky] {nodeid}", "flaky", body))
+        signals.append(Signal("flaky", nodeid, f"[flaky] {nodeid}", "flaky", body, marker_prefix))
     if slow_suite_needed(last_run):
         body = "\n".join([
             "夜间全量耗时超过 90 分钟，或撞到了硬预算（退出码 3）。",
             "",
             *_run_facts(last_run),
         ])
-        signals.append(Signal("slow-suite", "nightly-full", "[slow-suite]", "slow-suite", body))
-    return [Signal(s.kind, s.key, s.title, s.label, s.body + "\n\n" + s.marker + "\n") for s in signals]
+        signals.append(Signal("slow-suite", "nightly-full", "[slow-suite]", "slow-suite", body, marker_prefix))
+    return [Signal(s.kind, s.key, s.title, s.label, s.body + "\n\n" + s.marker + "\n", s.marker_prefix) for s in signals]
 
 
 def _issue_number_from_url(url: str) -> int | None:
@@ -319,8 +323,8 @@ def write_signal_state(path: Path, state: dict[str, Any]) -> None:
     tmp.replace(path)
 
 
-def _empty_summary() -> ReportLogSummary:
-    return ReportLogSummary((), (), (), (), {}, malformed_lines=0)
+def _empty_summary() -> ResultSummary:
+    return ResultSummary((), (), (), (), {}, malformed_lines=0)
 
 
 def _nightly_key_from_title(title: str) -> str | None:
@@ -328,14 +332,33 @@ def _nightly_key_from_title(title: str) -> str | None:
     return title[len(prefix):] if title.startswith(prefix) else None
 
 
+def load_result_summary(path: Path, root: Path | None = None) -> ResultSummary:
+    """Load results through the project-declared loader, defaulting to JUnit XML."""
+    cfg = load_config(root or Path.cwd())
+    dotted = cfg.string("results.summary_loader")
+    if not dotted:
+        return parse_junit(path)
+    module_name, separator, function_name = dotted.partition(":")
+    if not separator or not module_name or not function_name:
+        raise ValueError("results.summary_loader 必须形如 module:function")
+    function = getattr(importlib.import_module(module_name), function_name)
+    summary = function(path)
+    required = ("failed_files", "failures_by_file", "files_seen")
+    if not all(hasattr(summary, name) for name in required):
+        raise ValueError(f"结果加载器 {dotted} 未返回通用 ResultSummary 结构")
+    return summary
+
+
 def route_signals(
     *,
     state_dir: Path,
-    reportlog: Path,
+    results: Path | None = None,
     flaky_log: Path,
-    repo: str = DEFAULT_REPO,
+    repo: str | None = None,
     runner: GhRunner | None = None,
     now: datetime | None = None,
+    summary: ResultSummary | None = None,
+    root: Path | None = None,
 ) -> RouteResult:
     """Maintain one GitHub issue per nightly failure/flaky/slow-suite signal.
 
@@ -343,18 +366,25 @@ def route_signals(
     change the nightly suite's red/green verdict.
     """
     runner = runner or real_gh_runner
+    root = root or Path.cwd()
+    cfg = load_config(root)
+    repo = repo or cfg.string("project.github_repo") or "unknown/unknown"
+    marker_prefix = cfg.string("results.signal_marker", "devkit-signal") or "devkit-signal"
     result = RouteResult()
     last_run = load_json_object(state_dir / "last-run.json")
-    try:
-        summary = summarize_reportlog(reportlog)
-    except OSError as exc:
-        summary = _empty_summary()
-        result.errors.append(f"reportlog 不可读：{exc}")
+    if summary is None:
+        try:
+            if results is None:
+                raise ValueError("缺少测试结果文件")
+            summary = load_result_summary(results, root)
+        except (OSError, ValueError, ImportError, AttributeError) as exc:
+            summary = _empty_summary()
+            result.errors.append(f"测试结果不可读：{exc}")
 
     ensure_labels(repo, runner, result)
     issues_by_label = {label: list_issues(repo, label, runner, result) for label in LABELS}
     flaky = flaky_signals(flaky_log, now=now)
-    signals = build_signals(summary, flaky, last_run)
+    signals = build_signals(summary, flaky, last_run, marker_prefix=marker_prefix)
     active_nightly: set[str] = set()
 
     state_path = state_dir / "signal-state.json"
@@ -404,11 +434,8 @@ def route_signals(
     return result
 
 
-def default_state_dir() -> Path:
-    return Path(os.environ.get(
-        "AUDIT_NIGHTLY_STATE_DIR",
-        Path.home() / "Library" / "Application Support" / "auditcore-nightly",
-    ))
+def default_state_dir(root: Path | None = None) -> Path:
+    return configured_state_dir(root or Path.cwd())
 
 
 def default_flaky_log(root: Path) -> Path:
@@ -423,13 +450,15 @@ def default_flaky_log(root: Path) -> Path:
         common = Path(proc.stdout.strip())
         if not common.is_absolute():
             common = root / common
-        return common / "auditcore-push-gate" / "flaky.log"
+        cache_name = load_config(root).string("project.gate_cache_name", "devkit-gate") or "devkit-gate"
+        return common / cache_name / "flaky.log"
     except (OSError, subprocess.CalledProcessError):
-        return root / ".git" / "auditcore-push-gate" / "flaky.log"
+        cache_name = load_config(root).string("project.gate_cache_name", "devkit-gate") or "devkit-gate"
+        return root / ".git" / cache_name / "flaky.log"
 
 
-def reportlog_for_last_run(state_dir: Path, last_run: dict[str, Any]) -> Path | None:
-    configured = last_run.get("reportlog")
+def results_for_last_run(state_dir: Path, last_run: dict[str, Any]) -> Path | None:
+    configured = last_run.get("results") or last_run.get("reportlog")
     if configured:
         path = Path(str(configured))
         return path if path.is_absolute() else state_dir / path
@@ -440,19 +469,22 @@ def reportlog_for_last_run(state_dir: Path, last_run: dict[str, Any]) -> Path | 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state-dir", type=Path, default=default_state_dir())
-    parser.add_argument("--repo", default=os.environ.get("AUDIT_NIGHTLY_REPO", DEFAULT_REPO))
+    parser.add_argument("--repo", default=None)
     parser.add_argument("--flaky-log", type=Path)
-    parser.add_argument("--reportlog", type=Path)
+    parser.add_argument("--results", type=Path)
     args = parser.parse_args(argv)
 
     state_dir = args.state_dir
     last_run = load_json_object(state_dir / "last-run.json")
-    reportlog = args.reportlog or reportlog_for_last_run(state_dir, last_run)
-    if reportlog is None:
-        print("route-signals：没有可读取的 reportlog，跳过。", file=sys.stderr)
+    results = args.results or results_for_last_run(state_dir, last_run)
+    if results is None:
+        print("route-signals：没有可读取的测试结果，跳过。", file=sys.stderr)
         return 0
-    flaky_log = args.flaky_log or default_flaky_log(Path.cwd())
-    result = route_signals(state_dir=state_dir, reportlog=reportlog, flaky_log=flaky_log, repo=args.repo)
+    root = Path.cwd()
+    cfg = load_config(root)
+    repo = args.repo or os.environ.get(cfg.string("project.repo_env", "DEVKIT_REPO") or "DEVKIT_REPO") or cfg.string("project.github_repo") or "unknown/unknown"
+    flaky_log = args.flaky_log or default_flaky_log(root)
+    result = route_signals(state_dir=state_dir, results=results, flaky_log=flaky_log, repo=repo, root=root)
     print(
         "route-signals："
         f"开 {len(result.opened)}，重开 {len(result.reopened)}，更新 {len(result.updated)}，"

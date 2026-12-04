@@ -1,0 +1,37 @@
+--- a/docs/specs/998-drill-lightweight/spec.md
++++ b/docs/specs/998-drill-lightweight/spec.md
+@@ -0,0 +1,3 @@
++# drill lightweight
++
++状态：Draft
+--- a/docs/specs/998-drill-lightweight/tasks.md
++++ b/docs/specs/998-drill-lightweight/tasks.md
+@@ -0,0 +1,28 @@
++# drill tasks
++
++- [ ] **T1** task
++  DoD 命令：`make check`
++- [ ] **T2** task
++  DoD 命令：`make check`
++- [ ] **T3** task
++  DoD 命令：`make check`
++- [ ] **T4** task
++  DoD 命令：`make check`
++- [ ] **T5** task
++  DoD 命令：`make check`
++- [ ] **T6** task
++  DoD 命令：`make check`
++- [ ] **T7** task
++  DoD 命令：`make check`
++- [ ] **T8** task
++  DoD 命令：`make check`
++- [ ] **T9** task
++  DoD 命令：`make check`
++- [ ] **T10** task
++  DoD 命令：`make check`
++- [ ] **T11** task
++  DoD 命令：`make check`
++- [ ] **T12** task
++  DoD 命令：`make check`
++- [ ] **T13** task
++  DoD 命令：`make check`

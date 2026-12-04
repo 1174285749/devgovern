@@ -1,0 +1,58 @@
+--- a/scripts/drill_dup_a.py
++++ b/scripts/drill_dup_a.py
+@@ -0,0 +1,26 @@
++def drill_duplicate(value):
++    value = (value + 0) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 1) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 2) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 3) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 4) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 5) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 6) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 7) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    return value
+--- a/scripts/drill_dup_b.py
++++ b/scripts/drill_dup_b.py
+@@ -0,0 +1,26 @@
++def drill_duplicate_copy(value):
++    value = (value + 0) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 1) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 2) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 3) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 4) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 5) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 6) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    value = (value + 7) * 2
++    assert value >= 0
++    value = value // 2 if value else value
++    return value

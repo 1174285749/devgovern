@@ -15,13 +15,13 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from devkit.config import load_config
 from devkit.findings import HealthFinding
 
 EXPIRES_RE = re.compile(r"\bexpires=(\d{4}-\d{2}-\d{2})\b")
 COMPAT_RE = re.compile(r"^\s*(?:#|//)\s*compat-until:\s*(\d{4}-\d{2}-\d{2})\s+(.+?)\s*$")
-SOURCE_SUFFIXES = {".py", ".sh", ".ts", ".tsx", ".js", ".jsx", ".vue", ".toml", ".yaml", ".yml"}
-SCAN_ROOTS = ("server", "frontend/src", "scripts", "devkit")
-SKIP_PARTS = {"__pycache__", "node_modules", ".pytest_cache", "data"}
+DEFAULT_SOURCE_SUFFIXES = {".py", ".sh", ".ts", ".tsx", ".js", ".jsx", ".vue", ".toml", ".yaml", ".yml"}
+DEFAULT_SKIP_PARTS = {"__pycache__", "node_modules"}
 
 
 def _date(value: str) -> datetime | None:
@@ -68,21 +68,26 @@ def known_failure_expiry_findings(path: Path, *, now: datetime | None = None) ->
             findings.append(HealthFinding(
                 "expiry-known-failure",
                 nodeid or f"line-{_number}",
-                f"tests/known_failures.txt 第 {_number} 行已于 {expires.date()} 到期：{nodeid}",
+                f"{path} 第 {_number} 行已于 {expires.date()} 到期：{nodeid}",
             ))
     return findings
 
 
-def _scan_files(root: Path):
-    for relative in SCAN_ROOTS:
+def _scan_files(root: Path, scan_roots: tuple[str, ...] | None = None, suffixes: set[str] | None = None, skip_parts: set[str] | None = None):
+    cfg = load_config(root)
+    if scan_roots is None:
+        scan_roots = cfg.strings("expiry.scan_roots", (".",))
+    suffixes = suffixes or set(cfg.strings("expiry.source_suffixes", tuple(sorted(DEFAULT_SOURCE_SUFFIXES))))
+    skip_parts = skip_parts or set(cfg.strings("expiry.skip_parts", tuple(sorted(DEFAULT_SKIP_PARTS))))
+    for relative in scan_roots:
         base = root / relative
         if not base.exists():
             continue
         for dirpath, dirnames, filenames in os.walk(base):
-            dirnames[:] = [name for name in dirnames if name not in SKIP_PARTS and not name.startswith(".")]
+            dirnames[:] = [name for name in dirnames if name not in skip_parts and not name.startswith(".")]
             for filename in filenames:
                 path = Path(dirpath) / filename
-                if path.suffix in SOURCE_SUFFIXES:
+                if path.suffix in suffixes:
                     yield path
 
 
@@ -113,9 +118,10 @@ def compat_expiry_findings(root: Path, *, now: datetime | None = None) -> list[H
 def validate_cli(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate spec-179 expiry formats")
     parser.add_argument("command", choices=["check-known-failures"])
-    parser.add_argument("--path", type=Path, default=Path("tests/known_failures.txt"))
+    parser.add_argument("--path", type=Path, default=None)
     args = parser.parse_args(argv)
-    violations = validate_known_failures(args.path)
+    configured = load_config().path_value("expiry.known_failures", "known_failures.txt")
+    violations = validate_known_failures(args.path or configured)
     if violations:
         print("known-failure 到期格式检查失败：", file=sys.stderr)
         for violation in violations:
@@ -195,7 +201,7 @@ def protected_approval_expiry_findings(root: Path, *, now: datetime | None = Non
     """
     now = now or datetime.now(timezone.utc)
     proc = subprocess.run(
-        ["git", "log", "--format=%H%x09%ct%x09%s%x09%B%x1e", "master"],
+        ["git", "log", "--format=%H%x09%ct%x09%s%x09%B%x1e", load_config(root).string("project.master_ref", "master") or "master"],
         cwd=root,
         capture_output=True,
         text=True,

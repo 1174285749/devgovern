@@ -18,16 +18,11 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from devkit.config import load_config
 from devkit.findings import HealthFinding
 
 DRILLS_DIR = Path("devkit") / "drills"
 GATES_FILE = Path("devkit") / "gates.toml"
-LINKED_DEPENDENCIES = (
-    ".venv_audit",
-    "frontend/node_modules",
-    "server/runtime/pi_worker/node_modules",
-    "server/data/audit_knowledge",
-)
 
 
 @dataclass(frozen=True)
@@ -126,9 +121,13 @@ def _common_git_dir(root: Path) -> Path:
     return (path if path.is_absolute() else root / path).resolve()
 
 
+def _linked_dependencies(root: Path) -> tuple[str, ...]:
+    return load_config(root).strings("isolation.linked_dependencies")
+
+
 def _link_dependencies(root: Path, worktree: Path) -> None:
     main_root = _common_git_dir(root).parent
-    for relative in LINKED_DEPENDENCIES:
+    for relative in _linked_dependencies(root):
         source = main_root / relative
         target = worktree / relative
         if not source.exists() or target.exists() or target.is_symlink():
@@ -137,8 +136,8 @@ def _link_dependencies(root: Path, worktree: Path) -> None:
         target.symlink_to(source)
 
 
-def _unlink_dependency_links(worktree: Path) -> None:
-    for relative in LINKED_DEPENDENCIES:
+def _unlink_dependency_links(root: Path, worktree: Path) -> None:
+    for relative in _linked_dependencies(root):
         target = worktree / relative
         try:
             if target.is_symlink():
@@ -189,7 +188,7 @@ def _run_command(worktree: Path, drill: DrillDefinition) -> DrillResult:
 
 def run_drill(root: Path, drill: DrillDefinition, *, base_rev: str = "HEAD") -> DrillResult:
     """Run one drill in a temporary detached worktree and always remove that worktree."""
-    temp_parent = Path(tempfile.mkdtemp(prefix="auditcore-drill-"))
+    temp_parent = Path(tempfile.mkdtemp(prefix=load_config(root).string("isolation.temp_prefix", "devkit-drill") + "-"))
     worktree = temp_parent / "wt"
     try:
         add = _git(root, "worktree", "add", "--detach", "-q", str(worktree), base_rev, check=False)
@@ -207,7 +206,7 @@ def run_drill(root: Path, drill: DrillDefinition, *, base_rev: str = "HEAD") -> 
             )
         return _run_command(worktree, drill)
     finally:
-        _unlink_dependency_links(worktree)
+        _unlink_dependency_links(root, worktree)
         _git(root, "worktree", "remove", "--force", str(worktree), check=False)
         shutil.rmtree(temp_parent, ignore_errors=True)
         _git(root, "worktree", "prune", check=False)

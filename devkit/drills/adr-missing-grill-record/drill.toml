@@ -1,0 +1,3 @@
+command = ".venv_audit/bin/python scripts/check_docs.py"
+gate = "adr-grill-record"
+timeout_seconds = 90

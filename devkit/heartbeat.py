@@ -19,8 +19,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-STATE_ENV = "AUDIT_HEALTH_STATE_DIR"
-NIGHTLY_STATE_ENV = "AUDIT_NIGHTLY_STATE_DIR"
+from devkit.config import load_config
 HEARTBEAT_NAME = "heartbeat.tsv"
 
 
@@ -50,11 +49,17 @@ class BudgetBreach:
     count: int
 
 
-def default_state_dir() -> Path:
-    configured = os.environ.get(STATE_ENV) or os.environ.get(NIGHTLY_STATE_ENV)
+def default_state_dir(root: Path | None = None) -> Path:
+    root = root or Path.cwd()
+    cfg = load_config(root)
+    env_name = cfg.string("project.state_env", "DEVKIT_STATE_DIR") or "DEVKIT_STATE_DIR"
+    configured = os.environ.get(env_name) or os.environ.get("DEVKIT_STATE_DIR")
     if configured:
-        return Path(configured)
-    return Path.home() / "Library" / "Application Support" / "auditcore-nightly"
+        return Path(configured).expanduser()
+    configured_path = cfg.path_value("project.state_dir")
+    if configured_path is not None:
+        return configured_path
+    return Path.home() / ".cache" / "devkit"
 
 
 def heartbeat_path(state_dir: Path | None = None) -> Path:

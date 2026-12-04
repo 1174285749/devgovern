@@ -18,6 +18,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from typing import Any, Callable
 
+from devkit.config import load_config
 from devkit.drills import discover_drills, drill_coverage_findings, drill_result_findings, run_drill
 from devkit.drift import scan_drift
 from devkit.expiry import (
@@ -44,7 +45,6 @@ from devkit.route_signals import (
     write_signal_state,
 )
 
-DEFAULT_REPO = "1174285749/AuditCore"
 HEARTBEAT_EXPECTED_HOURS = {
     "nightly-full": 36,
     "worktree-gc": 36,
@@ -142,7 +142,7 @@ def format_summary(findings: list[HealthFinding], *, duration_seconds: float, ar
 def _write_health_artifacts(state_dir: Path, findings: list[HealthFinding], summary: str, duration: float) -> Path:
     state_dir.mkdir(parents=True, exist_ok=True)
     payload = {
-        "schema_version": "auditcore.health/v1",
+        "schema_version": "devkit.health/v1",
         "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "duration_seconds": duration,
         "finding_count": len(findings),
@@ -160,13 +160,15 @@ def route_health_findings(
     findings: list[HealthFinding],
     *,
     state_dir: Path,
-    repo: str = DEFAULT_REPO,
+    repo: str | None = None,
     runner: GhRunner | None = None,
     now: datetime | None = None,
+    marker_prefix: str = "devkit-signal",
 ) -> RouteResult:
     """Open/update one health issue per finding; close after two clean health runs."""
     runner = runner or real_gh_runner
     now = now or datetime.now(timezone.utc)
+    repo = repo or "unknown/unknown"
     result = RouteResult()
     # Reuse the spec-173 primitives directly; labels are ensured by the normal nightly route too.
     from devkit.route_signals import ensure_labels
@@ -192,8 +194,8 @@ def route_health_findings(
             "",
             "体检只报告，不自动清理、不自动修复。",
         ])
-        signal = Signal("health", finding.title, finding.title, "health", body)
-        signal = Signal(signal.kind, signal.key, signal.title, signal.label, signal.body + "\n\n" + signal.marker + "\n")
+        signal = Signal("health", finding.title, finding.title, "health", body, marker_prefix)
+        signal = Signal(signal.kind, signal.key, signal.title, signal.label, signal.body + "\n\n" + signal.marker + "\n", marker_prefix)
         maintain_signal(repo, signal, issues, runner, result)
         active_titles.add(signal.title)
         entry = health_state.setdefault(signal.title, {})
@@ -230,12 +232,14 @@ def run_health(
     drills: bool = True,
     ci: bool = True,
     drift: bool = True,
-    repo: str = DEFAULT_REPO,
+    repo: str | None = None,
     runner: GhRunner | None = None,
 ) -> HealthReport:
     started = time.monotonic()
     now = now or datetime.now(timezone.utc)
-    state_dir = state_dir or default_state_dir()
+    cfg = load_config(root)
+    repo = repo or os.environ.get(cfg.string("project.repo_env", "DEVKIT_REPO") or "DEVKIT_REPO") or cfg.string("project.github_repo") or "unknown/unknown"
+    state_dir = state_dir or default_state_dir(root)
     findings: list[HealthFinding] = []
     errors: list[str] = []
 
@@ -251,7 +255,7 @@ def run_health(
         for breach in budget_breaches(
             heartbeats,
             parse_agents_budgets(root / "AGENTS.md"),
-            GATE_BUDGET_COMMANDS,
+            {str(key): str(value) for key, value in cfg.table("health.budget_commands").items()},
             now=now,
         )
     )
@@ -268,7 +272,7 @@ def run_health(
             else:
                 findings.extend(drill_result_findings([result]))
 
-    findings.extend(known_failure_expiry_findings(root / "tests" / "known_failures.txt", now=now))
+    findings.extend(known_failure_expiry_findings(cfg.path_value("expiry.known_failures", "known_failures.txt") or root / "known_failures.txt", now=now))
     findings.extend(compat_expiry_findings(root, now=now))
     findings.extend(redline_override_expiry_findings(state_dir, now=now))
     findings.extend(protected_approval_expiry_findings(root, now=now))
@@ -287,7 +291,14 @@ def run_health(
     _write_health_artifacts(state_dir, findings, summary, duration)
     route_result = None
     if route:
-        route_result = route_health_findings(findings, state_dir=state_dir, repo=repo, runner=runner, now=now)
+        route_result = route_health_findings(
+            findings,
+            state_dir=state_dir,
+            repo=repo,
+            runner=runner,
+            now=now,
+            marker_prefix=cfg.string("results.signal_marker", "devkit-signal") or "devkit-signal",
+        )
     return HealthReport(findings, summary, duration, route_result, drill_count, errors)
 
 
@@ -295,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--state-dir", type=Path)
-    parser.add_argument("--repo", default=os.environ.get("AUDIT_NIGHTLY_REPO", DEFAULT_REPO))
+    parser.add_argument("--repo", default=None)
     parser.add_argument("--no-route", action="store_true")
     parser.add_argument("--no-drills", action="store_true")
     parser.add_argument("--no-ci", action="store_true")

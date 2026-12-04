@@ -38,7 +38,7 @@ def run_mise(args: list[str]) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="AuditCore development toolchain launcher")
+    parser = argparse.ArgumentParser(description="development toolchain launcher")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("check", help="fail with one concise hint when mise is missing")
     subparsers.add_parser("install", help="install pinned CLI tools through mise")
