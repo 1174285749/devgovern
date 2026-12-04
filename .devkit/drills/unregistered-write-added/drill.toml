@@ -1,0 +1,3 @@
+command = ".venv/bin/python scripts/check_writes.py"
+gate = "unregistered-write-guard"
+timeout_seconds = 60

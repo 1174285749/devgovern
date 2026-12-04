@@ -1,0 +1,11 @@
+--- a/docs/decisions/ADR-0001-devgovern-extraction.md
++++ b/docs/decisions/ADR-0001-devgovern-extraction.md
+@@ -19,7 +19,7 @@
+ commands, and keep the Python import package name `devkit` during the shadow-transition
+ phase. Do not claim framework maturity until the Spec 181 acceptance criteria are met.
+ 
+-## 质询记录
++## 记录
+ 
+ - 问：框架名称是否已经最终确定？答：没有；用户裁定暂用 `devgovern`，发布前还要正式查重。
+ - 问：许可证为什么不是 MIT？答：用户裁定 Apache-2.0，因为它包含更明确的专利授权条款。

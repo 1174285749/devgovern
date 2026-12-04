@@ -1,0 +1,8 @@
+--- a/devkit/boundary.py
++++ b/devkit/boundary.py
+@@ -79,3 +79,5 @@
+ 
+ if __name__ == "__main__":
+     raise SystemExit(main())
++
++Path("drill-unregistered").write_text("x", encoding="utf-8")

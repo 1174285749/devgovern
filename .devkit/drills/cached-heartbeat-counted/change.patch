@@ -1,0 +1,12 @@
+--- a/devkit/heartbeat.py
++++ b/devkit/heartbeat.py
+@@ -184,8 +184,7 @@
+     values = [
+         row.duration_seconds
+         for row in rows
+-        if row.gate == gate and row.at >= cutoff and row.result != "pass-cached"
+-        and not (gate == "push-gate" and row.duration_seconds < 1.0)
++        if row.gate == gate and row.at >= cutoff
+     ]
+     if not values:
+         return DurationStats(0, 0.0, 0.0)

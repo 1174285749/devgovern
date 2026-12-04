@@ -1,0 +1,8 @@
+--- a/.devkit/jscpd-baseline.json
++++ b/.devkit/jscpd-baseline.json
+@@ -1,4 +1,4 @@
+ {
+   "version": 1,
+-  "fingerprints": {}
++  "fingerprints": {"deadbeefdeadbeef": 1}
+ }

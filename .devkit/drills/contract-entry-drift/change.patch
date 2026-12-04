@@ -1,0 +1,8 @@
+--- a/.rulesync/rules/overview.md
++++ b/.rulesync/rules/overview.md
+@@ -38,3 +38,5 @@
+ - Ordinary fix or documentation change: `make check` is green.
+ - Kernel or governance behaviour change: relevant tests and drills are added or updated, `make check` is green, and `make full` is green when drills are affected.
+ - External/calendar/multi-person acceptance criteria remain open in `docs/BACKLOG.md` until real evidence exists; never mark them complete from a single local session.
++
++<!-- drill: unsynchronised contract change -->

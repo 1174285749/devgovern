@@ -1,0 +1,11 @@
+--- a/devkit/drift.py
++++ b/devkit/drift.py
+@@ -146,7 +146,7 @@
+         paths = status_paths(entry.path)
+         merged = _is_ancestor(root, entry.branch, master_ref)
+         dirty = bool(paths)
+-        if merged and not dirty:
++        if False:
+             continue
+         behind = _count_commits(root, f"{entry.branch}..{master_ref}")
+         active.append(ActiveWorktree(

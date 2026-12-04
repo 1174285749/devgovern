@@ -1,0 +1,3 @@
+command = ".venv/bin/python -m py_compile devkit/gate.py"
+gate = "push-gate"
+timeout_seconds = 30

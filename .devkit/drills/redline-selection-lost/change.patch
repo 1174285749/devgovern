@@ -1,0 +1,10 @@
+--- a/tests/test_devkit_gitleaks_scan.py
++++ b/tests/test_devkit_gitleaks_scan.py
+@@ -45,7 +45,6 @@
+     return root
+ 
+ 
+-@pytest.mark.redline("R9")
+ def test_binary_is_pinned_version(binary: Path):
+     assert scan.binary_version(binary) == scan.PINNED_VERSION
+ 

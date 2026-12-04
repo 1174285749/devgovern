@@ -1,0 +1,15 @@
+--- a/docs/BACKLOG.md
++++ b/docs/BACKLOG.md
+@@ -9,3 +9,12 @@
+ | BL-02 | New-project init validation and friction log closure | Spec 181 AC-3 | 2026-12-04 | 高 | 待处置 | Requires a real new project outside AuditCore/devgovern |
+ | BL-03 | Existing-repository adopt validation | Spec 181 AC-4 | 2026-12-04 | 中 | 待处置 | Requires an external legacy repository |
+ | BL-04 | Multi-tool, team and stranger usability validation | Spec 181 AC-5/AC-6/AC-7 | 2026-12-04 | 中 | 待处置 | Requires multiple AI tools, multiple people and calendar time |
++| BL-05 | drill extra deferred item 5 | drill | 2026-12-04 | 中 | 待处置 | drill |
++| BL-06 | drill extra deferred item 6 | drill | 2026-12-04 | 中 | 待处置 | drill |
++| BL-07 | drill extra deferred item 7 | drill | 2026-12-04 | 中 | 待处置 | drill |
++| BL-08 | drill extra deferred item 8 | drill | 2026-12-04 | 中 | 待处置 | drill |
++| BL-09 | drill extra deferred item 9 | drill | 2026-12-04 | 中 | 待处置 | drill |
++| BL-10 | drill extra deferred item 10 | drill | 2026-12-04 | 中 | 待处置 | drill |
++| BL-11 | drill extra deferred item 11 | drill | 2026-12-04 | 中 | 待处置 | drill |
++| BL-12 | drill extra deferred item 12 | drill | 2026-12-04 | 中 | 待处置 | drill |
++| BL-13 | drill extra deferred item 13 | drill | 2026-12-04 | 中 | 待处置 | drill |

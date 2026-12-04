@@ -1,0 +1,3 @@
+command = ".venv/bin/python scripts/check_docs.py"
+gate = "backlog-ledger"
+timeout_seconds = 60

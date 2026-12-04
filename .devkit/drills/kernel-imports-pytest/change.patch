@@ -1,0 +1,10 @@
+--- a/devkit/config.py
++++ b/devkit/config.py
+@@ -7,6 +7,7 @@
+ from __future__ import annotations
+ 
+ import os
++import pytest
+ import tomllib
+ from dataclasses import dataclass
+ from pathlib import Path

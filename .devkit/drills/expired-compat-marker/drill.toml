@@ -1,0 +1,3 @@
+command = ".venv/bin/python -c \"from pathlib import Path; from devkit.expiry import compat_expiry_findings; import sys; sys.exit(1 if compat_expiry_findings(Path.cwd()) else 0)\""
+gate = "expiry-scan"
+timeout_seconds = 60
