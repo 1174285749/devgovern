@@ -55,6 +55,27 @@ A project declares its own commands in `devkit.toml`. For example, `check`,
 kernel only requires command/exit-code contracts, JUnit XML when test failures
 must be rerunsplit, and git diffs for baseline ratchets.
 
+## Boundary against adjacent tools
+
+The December 2026 market scan found useful partial overlaps, not a replacement
+for the full contract:
+
+- `rulesync` distributes rule files across AI tools; devgovern uses it for R1
+  but does not treat file distribution itself as governance.
+- `spec-kit` and OpenSpec help structure specifications and implementation
+  flow; they do not provide devgovern's destructive drills, clean push gate,
+  baseline ratchets, write registry, heartbeat/budget health checks or backlog
+  ageing contract.
+- SpecGov, architecture-guard and Specstride cover parts of specification
+  traceability, architecture workflow or stage review. They are closer
+  neighbours, but still do not bundle the complete R1-R15 machine contract in
+  a language-neutral command-line kernel.
+
+Those projects may be better choices when specification structure or tool
+synchronisation is the only requirement. devgovern's narrower claim is that
+its rules must be executable and must prove that they still catch deliberate
+breakage.
+
 ## Repository status
 
 This repository currently contains the extracted kernel and its initial
