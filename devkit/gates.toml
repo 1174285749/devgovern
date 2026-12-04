@@ -1,0 +1,21 @@
+# spec 179 FR-3：登记需要破坏性演练守护的门禁。新增门禁时必须在 devkit/drills/ 交付演练。
+
+[[gate]]
+name = "redline-substance"
+description = "审计红线行为测试：未知金额不得物化为零等实质约束"
+
+[[gate]]
+name = "import-layers"
+description = "server 分层方向 api -> core -> storage -> utils"
+
+[[gate]]
+name = "protected-files"
+description = "基线、豁免和红线测试文件只能收紧，放宽必须有批准"
+
+[[gate]]
+name = "secret-scan"
+description = "gitleaks 暂存/推送密钥扫描（红线 6）"
+
+[[gate]]
+name = "unregistered-write-guard"
+description = "测试进程写入真实或未登记数据位置即失败"

@@ -30,6 +30,7 @@ LABELS = {
     "nightly-failure": ("5319E7", "夜间全量测试中按文件追踪的失败"),
     "flaky": ("F9D0C4", "推送闸门首轮失败、串行重跑通过的负载敏感测试"),
     "slow-suite": ("FBCA04", "夜间全量测试耗时或硬预算信号"),
+    "health": ("0E8A16", "spec 179 门禁体检发现"),
 }
 
 GhRunner = Callable[[list[str], str | None], dict[str, Any]]

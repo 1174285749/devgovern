@@ -1,0 +1,3 @@
+command = ".venv_audit/bin/python -m pytest -q -n 0 tests/test_spec179_write_guard_drill.py"
+gate = "unregistered-write-guard"
+timeout_seconds = 120

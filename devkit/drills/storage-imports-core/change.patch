@@ -1,0 +1,10 @@
+diff --git a/server/storage/spec179_drill_import_violation.py b/server/storage/spec179_drill_import_violation.py
+new file mode 100644
+index 0000000..3be9c81
+--- /dev/null
++++ b/server/storage/spec179_drill_import_violation.py
+@@ -0,0 +1,4 @@
++import server.core.master_data
++
++
++SPEC179_DRILL_VIOLATION = True

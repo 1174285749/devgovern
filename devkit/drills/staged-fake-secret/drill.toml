@@ -1,0 +1,4 @@
+setup = ".venv_audit/bin/python devkit/drills/staged-fake-secret/materialize.py"
+command = ".venv_audit/bin/python devkit/gitleaks_scan.py staged"
+gate = "secret-scan"
+timeout_seconds = 120
