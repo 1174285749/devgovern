@@ -15,10 +15,21 @@
 # ---- 各类只减不增基线（added 方向）----
 
 [[protect]]
-globs = ["scripts/redundancy_baseline.json"]
+globs = ["devkit/jscpd-baseline.json"]
 loosen = "added"
 format = "json"
-fields = ["duplicates", "oversize", "core_root_files"]
+fields = ["fingerprints"]
+
+[[protect]]
+globs = ["devkit/architecture_baseline.json"]
+loosen = "added"
+format = "json"
+fields = ["oversize", "core_root_files"]
+
+[[protect]]
+globs = ["frontend/.dependency-cruiser-known-violations.json"]
+loosen = "added"
+format = "json"
 
 [[protect]]
 globs = ["scripts/docs_size_baseline.json"]
