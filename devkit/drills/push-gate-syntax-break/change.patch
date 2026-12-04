@@ -1,8 +1,0 @@
---- a/scripts/hooks/push_gate.py
-+++ b/scripts/hooks/push_gate.py
-@@ -530,3 +530,5 @@
- 
- if __name__ == "__main__":
-     sys.exit(main())
-+
-+def drill_broken(:

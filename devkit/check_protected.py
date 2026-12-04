@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when protected files are loosened or weakened relative to the merge base (spec 175 FR-1).
 
-Protected files are declared in ``devkit/protected.toml``.  Each entry is a set of globs plus a
+Protected files are declared in ``.devkit/protected.toml``.  Each entry is a set of globs plus a
 direction:
 
 - ``loosen = "added"``   — new items or increased gauges count as loosening (baselines, waivers)
@@ -44,7 +44,7 @@ if __package__ in (None, ""):
 from devkit.config import load_config
 from devkit.upstream import UpstreamError, merge_base_upstream
 
-MANIFEST = "devkit/protected.toml"
+DEFAULT_MANIFEST = ".devkit/protected.toml"
 APPROVAL_TRAILER = "Protected-Change-Approved:"
 BASELINE_GLOB = "*_baseline.json"
 
@@ -213,17 +213,21 @@ def compare_items(fmt: str, direction: str, base_items: dict, cur_items: dict) -
 # ---------------------------------------------------------------------------
 # manifest
 
+def manifest_path(root: Path) -> Path:
+    return load_config(root).path_value("protected.manifest", DEFAULT_MANIFEST) or (root / DEFAULT_MANIFEST)
+
+
 def load_manifest(root: Path) -> list[dict]:
-    path = root / MANIFEST
+    path = manifest_path(root)
     if not path.is_file():
-        raise ProtectedError(f"受保护清单 {MANIFEST} 不存在")
+        raise ProtectedError(f"受保护清单 {path} 不存在")
     try:
         document = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as exc:
-        raise ProtectedError(f"{MANIFEST} 解析失败：{exc}") from exc
+        raise ProtectedError(f"{path} 解析失败：{exc}") from exc
     entries = document.get("protect")
     if not isinstance(entries, list) or not entries:
-        raise ProtectedError(f"{MANIFEST} 缺少 [[protect]] 条目")
+        raise ProtectedError(f"{path} 缺少 [[protect]] 条目")
     problems: list[str] = []
     normalized: list[dict] = []
     for index, entry in enumerate(entries):
@@ -255,7 +259,7 @@ def load_manifest(root: Path) -> list[dict]:
             "line_pattern": line_pattern,
         })
     if problems:
-        raise ProtectedError(f"{MANIFEST} 结构非法：\n  " + "\n  ".join(problems))
+        raise ProtectedError(f"{path} 结构非法：\n  " + "\n  ".join(problems))
     return normalized
 
 
@@ -386,7 +390,7 @@ def check_protected(root: Path, *, base: str | None = None, base_ref: str | None
     for path in sorted(work_files):
         name = path.rsplit("/", 1)[-1]
         if fnmatch.fnmatchcase(name, BASELINE_GLOB) and not manifest_covers(entries, path):
-            violations.append(f"{path}: *_baseline.json 未登记进 {MANIFEST}")
+            violations.append(f"{path}: *_baseline.json 未登记进 {manifest_path(root)}")
 
     return violations, base
 

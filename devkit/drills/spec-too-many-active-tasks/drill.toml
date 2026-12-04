@@ -1,3 +1,0 @@
-command = ".venv_audit/bin/python scripts/check_docs.py"
-gate = "lightweight-docs"
-timeout_seconds = 90

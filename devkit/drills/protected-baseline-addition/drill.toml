@@ -1,3 +1,0 @@
-command = ".venv_audit/bin/python devkit/check_protected.py --base HEAD"
-gate = "protected-files"
-timeout_seconds = 60

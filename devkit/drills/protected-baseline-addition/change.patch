@@ -1,7 +1,0 @@
-diff --git a/tests/known_failures.txt b/tests/known_failures.txt
-index 3d6f90c..1111111 100644
---- a/tests/known_failures.txt
-+++ b/tests/known_failures.txt
-@@ -1 +1,2 @@
- # nodeid — known-failure: reason
-+tests/test_spec179_protected_drill.py::test_fake — drill expires=2099-01-01

@@ -21,8 +21,12 @@ if __package__ in (None, ""):
 from devkit.config import load_config
 from devkit.findings import HealthFinding
 
-DRILLS_DIR = Path("devkit") / "drills"
-GATES_FILE = Path("devkit") / "gates.toml"
+DEFAULT_DRILLS_DIR = ".devkit/drills"
+DEFAULT_GATES_FILE = ".devkit/gates.toml"
+
+
+def configured_path(root: Path, dotted: str, default: str) -> Path:
+    return load_config(root).path_value(dotted, default) or (root / default)
 
 
 @dataclass(frozen=True)
@@ -53,7 +57,7 @@ def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProc
 
 
 def load_gates(root: Path) -> list[str]:
-    path = root / GATES_FILE
+    path = configured_path(root, "governance.gates_file", DEFAULT_GATES_FILE)
     try:
         document = tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
@@ -86,7 +90,7 @@ def _parse_drill(directory: Path) -> DrillDefinition:
 
 
 def discover_drills(root: Path) -> list[DrillDefinition]:
-    base = root / DRILLS_DIR
+    base = configured_path(root, "governance.drills_dir", DEFAULT_DRILLS_DIR)
     if not base.is_dir():
         return []
     drills: list[DrillDefinition] = []
@@ -101,7 +105,7 @@ def drill_coverage_findings(root: Path) -> list[HealthFinding]:
     drills = discover_drills(root)
     covered = {drill.gate for drill in drills}
     findings = [
-        HealthFinding("drill-missing", gate, f"门禁 {gate} 在 devkit/gates.toml 中登记但没有演练")
+        HealthFinding("drill-missing", gate, f"门禁 {gate} 在 gates 登记表中但没有演练")
         for gate in gates
         if gate not in covered
     ]

@@ -1,3 +1,0 @@
-command = ".venv_audit/bin/python -m pytest -q -n 0 tests/test_devkit_junit_results.py"
-gate = "signal-routing"
-timeout_seconds = 60

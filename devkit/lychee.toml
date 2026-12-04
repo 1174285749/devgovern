@@ -1,5 +1,0 @@
-# spec 178 FR-3：只检查本地内部链接，不访问网络；docs-evidence/outputs 是本机运行产物引用。
-offline = true
-no_progress = true
-include_verbatim = false
-exclude = ["docs-evidence|outputs"]

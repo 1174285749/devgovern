@@ -38,8 +38,12 @@ def forbidden_terms(root: Path) -> tuple[str, ...]:
     return tuple(dict.fromkeys((*BUILTIN_TERMS, *extra)))
 
 
-def boundary_violations(root: Path) -> list[str]:
-    kernel = root / "devkit"
+def kernel_directory() -> Path:
+    return Path(__file__).resolve().parent
+
+
+def boundary_violations(root: Path, *, kernel_dir: Path | None = None) -> list[str]:
+    kernel = kernel_dir or kernel_directory()
     violations: list[str] = []
     terms = forbidden_terms(root)
     for path in sorted(kernel.glob("*.py")):
@@ -51,7 +55,11 @@ def boundary_violations(root: Path) -> list[str]:
         for term in terms:
             if term and term in text:
                 line = next((index for index, value in enumerate(text.splitlines(), 1) if term in value), 0)
-                violations.append(f"{path.relative_to(root)}:{line}: 内核边界词 `{term}`")
+                try:
+                    display = path.relative_to(root)
+                except ValueError:
+                    display = path
+                violations.append(f"{display}:{line}: 内核边界词 `{term}`")
     return violations
 
 

@@ -1,5 +1,0 @@
---- a/server/drill_expired_compat.py
-+++ b/server/drill_expired_compat.py
-@@ -0,0 +1,2 @@
-+# compat-until: 2020-01-01 drill expired compatibility
-+X = 1

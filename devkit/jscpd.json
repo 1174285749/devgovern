@@ -1,8 +1,0 @@
-{
-  "format": ["python", "javascript", "typescript", "tsx", "vue"],
-  "minTokens": 70,
-  "minLines": 5,
-  "mode": "weak",
-  "similarity": 0.9,
-  "ignore": ["**/node_modules/**", "**/__pycache__/**", "**/.pytest_cache/**"]
-}

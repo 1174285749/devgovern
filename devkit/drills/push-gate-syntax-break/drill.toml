@@ -1,3 +1,0 @@
-command = ".venv_audit/bin/python -m py_compile scripts/hooks/push_gate.py"
-gate = "push-gate"
-timeout_seconds = 30

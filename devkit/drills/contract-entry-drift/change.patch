@@ -1,8 +1,0 @@
---- a/AGENTS.md
-+++ b/AGENTS.md
-@@ -121,3 +121,5 @@
- | 需求/方案 | `docs/specs/NNN-*/` |
- | 决策原因 | `docs/decisions/`（ADR） |
- | LLM 边界策略 | `docs/llm-strategy.md` |
-+
-+<!-- drill: unsynchronised contract change -->

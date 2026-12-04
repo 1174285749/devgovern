@@ -107,8 +107,8 @@ def _write_initial_files(root: Path, *, overwrite: bool) -> int:
         return 1
     root.mkdir(parents=True, exist_ok=True)
     target.write_text(TEMPLATE, encoding="utf-8")
-    (root / "devkit" / "drills").mkdir(parents=True, exist_ok=True)
-    gates = root / "devkit" / "gates.toml"
+    (root / ".devkit" / "drills").mkdir(parents=True, exist_ok=True)
+    gates = root / ".devkit" / "gates.toml"
     if overwrite or not gates.exists():
         gates.write_text("# 登记需要破坏性演练守护的门禁。\n", encoding="utf-8")
     print(f"devkit：已写入 {target}；请填写 [commands] 后运行 devkit doctor")

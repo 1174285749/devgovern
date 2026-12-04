@@ -1,3 +1,0 @@
-command = ".venv_audit/bin/python -m pytest -q -n 0 tests/test_g1_audit_substance.py::test_g1_missing_amounts_are_not_materialized_as_zero"
-gate = "redline-substance"
-timeout_seconds = 120

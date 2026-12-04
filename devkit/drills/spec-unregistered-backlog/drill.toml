@@ -1,3 +1,0 @@
-command = ".venv_audit/bin/python scripts/check_docs.py"
-gate = "backlog-ledger"
-timeout_seconds = 90

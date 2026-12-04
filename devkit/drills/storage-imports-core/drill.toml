@@ -1,3 +1,0 @@
-command = ".venv_audit/bin/lint-imports --no-cache --no-logo"
-gate = "import-layers"
-timeout_seconds = 60

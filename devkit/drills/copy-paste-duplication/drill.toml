@@ -1,3 +1,0 @@
-command = ".venv_audit/bin/python devkit/dev_toolchain.py run jscpd -- server scripts frontend/src --config devkit/jscpd.json --baseline devkit/jscpd-baseline.json --fail-on-new-clones"
-gate = "duplication-ratchet"
-timeout_seconds = 180
