@@ -1,0 +1,30 @@
+# Write-operation registry for production Python files. The checker ratchets coverage:
+# new direct write operations must be registered here instead of spreading silently.
+
+[[writer]]
+path = "devkit/cli.py"
+targets = ["devkit.toml", ".devkit/gates.toml", ".devkit/drills/"]
+
+[[writer]]
+path = "devkit/gate.py"
+targets = ["<git-common>/<gate-cache>/passed/*.json", "<git-common>/<gate-cache>/flaky.log", "<system-temp>/<gate-cache>/**"]
+
+[[writer]]
+path = "devkit/gitleaks_scan.py"
+targets = ["<git-common>/<tool-cache>/gitleaks", "<system-temp>/gitleaks-report-*.json"]
+
+[[writer]]
+path = "devkit/health.py"
+targets = ["<state>/last-health.json", "<state>/health-summary.md"]
+
+[[writer]]
+path = "devkit/heartbeat.py"
+targets = ["<state>/heartbeat.tsv"]
+
+[[writer]]
+path = "devkit/route_signals.py"
+targets = ["<state>/signal-state.json"]
+
+[[writer]]
+path = "devkit/drills.py"
+targets = ["<system-temp>/<drill-prefix>-*/**"]

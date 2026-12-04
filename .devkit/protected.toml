@@ -1,0 +1,47 @@
+# Protected governance files. Loosening requires a Protected-Change-Approved trailer.
+
+[[protect]]
+globs = [".devkit/jscpd-baseline.json"]
+loosen = "added"
+format = "json"
+fields = ["fingerprints"]
+
+[[protect]]
+globs = [".devkit/gitleaks-baseline.json"]
+loosen = "added"
+format = "json"
+
+[[protect]]
+globs = ["tests/known_failures.txt"]
+loosen = "added"
+format = "lines"
+
+[[protect]]
+globs = [".devkit/protected.toml"]
+loosen = "added"
+format = "lines"
+
+[[protect]]
+globs = [".devkit/protected.toml"]
+loosen = "removed"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/check_protected.py"]
+loosen = "added"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/check_protected.py"]
+loosen = "removed"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/gitleaks_scan.py"]
+loosen = "added"
+format = "lines"
+
+[[protect]]
+globs = ["devkit/gitleaks_scan.py"]
+loosen = "removed"
+format = "lines"

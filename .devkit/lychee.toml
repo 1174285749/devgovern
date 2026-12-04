@@ -1,0 +1,4 @@
+# Check local links without network access.
+offline = true
+no_progress = true
+include_verbatim = false

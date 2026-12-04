@@ -20,6 +20,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from devkit.config import load_config
+from devkit.timeparse import parse_iso_time
 HEARTBEAT_NAME = "heartbeat.tsv"
 
 
@@ -98,14 +99,7 @@ def append_heartbeat(
         handle.write(row + "\n")
 
 
-def _parse_time(value: str) -> datetime | None:
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except (TypeError, ValueError):
-        return None
-    if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=timezone.utc)
-    return parsed
+_parse_time = parse_iso_time
 
 
 def read_heartbeats(path: Path) -> list[HeartbeatRow]:
@@ -130,10 +124,11 @@ def read_heartbeats(path: Path) -> list[HeartbeatRow]:
 
 
 def parse_agents_budgets(path: Path) -> dict[str, int]:
-    """Read numeric minute budgets only from AGENTS.md's 常用命令 table.
+    """Read numeric minute budgets only from the contract's common-command table.
 
-    The table is the single source of truth.  Rows with ``—`` or ``秒级`` deliberately
-    produce no numeric budget instead of inventing one here.
+    Both the original Chinese heading and its English equivalent are accepted; projects
+    may be Chinese- or English-first without changing the kernel.  Rows without a numeric
+    minute budget deliberately produce no budget instead of inventing one here.
     """
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
@@ -141,17 +136,18 @@ def parse_agents_budgets(path: Path) -> dict[str, int]:
         return {}
     in_section = False
     budgets: dict[str, int] = {}
+    headings = {"## 常用命令", "## common commands"}
     for line in lines:
         stripped = line.strip()
         if stripped.startswith("## "):
-            in_section = stripped.startswith("## 常用命令")
+            in_section = stripped.lower() in headings
             continue
         if not in_section or not stripped.startswith("|") or "---" in stripped:
             continue
         cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-        if len(cells) < 3 or cells[0] == "命令":
+        if len(cells) < 3 or cells[0] in {"命令", "Command", "command"}:
             continue
-        match = re.search(r"≤\s*(\d+(?:\.\d+)?)\s*分钟", cells[2])
+        match = re.search(r"≤\s*(\d+(?:\.\d+)?)\s*(?:分钟|minutes?|mins?)\b", cells[2], re.IGNORECASE)
         if not match:
             continue
         seconds = int(float(match.group(1)) * 60)

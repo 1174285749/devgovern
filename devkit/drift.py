@@ -18,6 +18,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from devkit.config import load_config
+from devkit.gitops import run_git
 from devkit.findings import HealthFinding
 
 DEFAULT_PARALLEL_LIMIT = 6
@@ -52,11 +53,7 @@ class ActiveWorktree:
 
 
 def _git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    proc = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, env=env)
-    if check and proc.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)} 失败：{proc.stderr.strip()[:200]}")
-    return proc
+    return run_git(root, *args, check=check)
 
 
 def _git_out(root: Path, *args: str) -> str:
@@ -211,7 +208,15 @@ def _stash_findings(root: Path) -> list[HealthFinding]:
     )]
 
 
-def _unpushed_findings(root: Path, *, now: datetime, master_ref: str, remote_ref: str) -> list[HealthFinding]:
+def _unpushed_findings(
+    root: Path,
+    *,
+    now: datetime,
+    master_ref: str,
+    remote_ref: str,
+    count_limit: int,
+    age_seconds: int,
+) -> list[HealthFinding]:
     if not _ref_exists(root, master_ref):
         return []
     if not _ref_exists(root, remote_ref):
@@ -226,8 +231,8 @@ def _unpushed_findings(root: Path, *, now: datetime, master_ref: str, remote_ref
     proc = _git(root, "log", "--reverse", "--format=%ct", f"{remote_ref}..{master_ref}", check=False)
     stamps = [int(line) for line in proc.stdout.splitlines() if line.strip().isdigit()]
     oldest = min(stamps) if stamps else None
-    too_many = ahead > UNPUSHED_COUNT_LIMIT
-    too_old = oldest is not None and now.timestamp() - oldest > UNPUSHED_AGE_SECONDS
+    too_many = ahead > count_limit
+    too_old = oldest is not None and now.timestamp() - oldest > age_seconds
     if not (too_many or too_old):
         return []
     age_days = (now.timestamp() - oldest) / 86400 if oldest is not None else -1
@@ -249,7 +254,15 @@ def _oldest_dirty_mtime(worktree: ActiveWorktree) -> float | None:
     return min(mtimes) if mtimes else None
 
 
-def _active_findings(active: list[ActiveWorktree], *, now: datetime, limit: int) -> list[HealthFinding]:
+def _active_findings(
+    active: list[ActiveWorktree],
+    *,
+    now: datetime,
+    limit: int,
+    behind_limit: int,
+    stale_commit_seconds: int,
+    uncommitted_seconds: int,
+) -> list[HealthFinding]:
     findings: list[HealthFinding] = []
     if len(active) > limit:
         findings.append(HealthFinding(
@@ -259,10 +272,10 @@ def _active_findings(active: list[ActiveWorktree], *, now: datetime, limit: int)
         ))
     for item in active:
         reasons: list[str] = []
-        if item.behind_master > BEHIND_LIMIT:
+        if item.behind_master > behind_limit:
             reasons.append(f"落后 master {item.behind_master} 个提交")
-        if item.last_commit_at is not None and now.timestamp() - item.last_commit_at > STALE_COMMIT_SECONDS:
-            reasons.append("最后提交超过 3 天")
+        if item.last_commit_at is not None and now.timestamp() - item.last_commit_at > stale_commit_seconds:
+            reasons.append(f"最后提交超过 {stale_commit_seconds // 86400} 天")
         if reasons:
             findings.append(HealthFinding(
                 "drift-stale-branch",
@@ -270,11 +283,11 @@ def _active_findings(active: list[ActiveWorktree], *, now: datetime, limit: int)
                 f"活跃分支 {item.branch}：" + "；".join(reasons),
             ))
         oldest = _oldest_dirty_mtime(item)
-        if oldest is not None and now.timestamp() - oldest > UNCOMMITTED_SECONDS:
+        if oldest is not None and now.timestamp() - oldest > uncommitted_seconds:
             findings.append(HealthFinding(
                 "drift-uncommitted",
                 item.branch,
-                f"活跃分支 {item.branch} 的未提交改动最早已超过 4 小时：{item.path}",
+                f"活跃分支 {item.branch} 的未提交改动最早已超过 {uncommitted_seconds // 3600} 小时：{item.path}",
             ))
     return findings
 
@@ -330,9 +343,23 @@ def scan_drift(
         remote_ref = (remotes[0] + "/" + master_ref) if remotes else master_ref
     findings: list[HealthFinding] = []
     findings.extend(_stash_findings(root))
-    findings.extend(_unpushed_findings(root, now=now, master_ref=master_ref, remote_ref=remote_ref))
+    findings.extend(_unpushed_findings(
+        root,
+        now=now,
+        master_ref=master_ref,
+        remote_ref=remote_ref,
+        count_limit=cfg.integer("drift.unpushed_count_limit", UNPUSHED_COUNT_LIMIT),
+        age_seconds=cfg.integer("drift.unpushed_age_days", UNPUSHED_AGE_SECONDS // 86400) * 86400,
+    ))
     active = active_task_worktrees(root, master_ref=master_ref)
-    findings.extend(_active_findings(active, now=now, limit=globals()["parallel_limit"](root, explicit=parallel_limit)))
+    findings.extend(_active_findings(
+        active,
+        now=now,
+        limit=globals()["parallel_limit"](root, explicit=parallel_limit),
+        behind_limit=cfg.integer("drift.behind_limit", BEHIND_LIMIT),
+        stale_commit_seconds=cfg.integer("drift.stale_commit_days", STALE_COMMIT_SECONDS // 86400) * 86400,
+        uncommitted_seconds=cfg.integer("drift.uncommitted_hours", UNCOMMITTED_SECONDS // 3600) * 3600,
+    ))
     findings.extend(_nightly_findings(root, state_dir=state_dir, master_ref=master_ref))
     # Same-domain overlap checks can be added here when a project declares domain ownership.
     return findings

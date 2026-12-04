@@ -23,6 +23,7 @@ if __package__ in (None, ""):
 import importlib
 
 from devkit.config import load_config
+from devkit.timeparse import parse_iso_time
 from devkit.heartbeat import default_state_dir as configured_state_dir
 from devkit.junit_results import ResultSummary, parse_junit
 
@@ -63,14 +64,7 @@ class RouteResult:
     errors: list[str] = field(default_factory=list)
 
 
-def _parse_time(value: str) -> datetime | None:
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except (TypeError, ValueError):
-        return None
-    if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=timezone.utc)
-    return parsed
+_parse_time = parse_iso_time
 
 
 def flaky_signals(

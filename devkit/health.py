@@ -45,16 +45,6 @@ from devkit.route_signals import (
     write_signal_state,
 )
 
-HEARTBEAT_EXPECTED_HOURS = {
-    "nightly-full": 36,
-    "worktree-gc": 36,
-    "weekly-report": 8 * 24,
-}
-GATE_BUDGET_COMMANDS = {
-    "push-gate": "make test-fast",
-    "nightly-full": "make test-full",
-    "worktree-gc": "make worktree-gc",
-}
 GhRunner = Callable[[list[str], str | None], dict[str, Any]]
 
 
@@ -68,11 +58,16 @@ class HealthReport:
     errors: list[str] = field(default_factory=list)
 
 
-def heartbeat_staleness_findings(path: Path, *, now: datetime | None = None) -> list[HealthFinding]:
+def heartbeat_staleness_findings(
+    path: Path,
+    *,
+    now: datetime | None = None,
+    expected_hours: dict[str, int] | None = None,
+) -> list[HealthFinding]:
     now = now or datetime.now(timezone.utc)
     rows = read_heartbeats(path)
     findings: list[HealthFinding] = []
-    for gate, hours in sorted(HEARTBEAT_EXPECTED_HOURS.items()):
+    for gate, hours in sorted((expected_hours or {}).items()):
         gate_rows = [row for row in rows if row.gate == gate]
         latest = max((row.at for row in gate_rows), default=None)
         missing = latest is None or now - latest > timedelta(hours=hours)
@@ -99,26 +94,41 @@ def _gh_call(runner: GhRunner, args: list[str]) -> tuple[bool, Any, str]:
         return False, None, f"JSON 解析失败：{exc}"
 
 
-def ci_coverage_findings(repo: str, *, runner: GhRunner | None = None) -> list[HealthFinding]:
-    """Whether the current GitHub master commit has a corresponding fast-ci run."""
+def ci_coverage_findings(
+    repo: str,
+    *,
+    branch: str,
+    workflow: str,
+    runner: GhRunner | None = None,
+) -> list[HealthFinding]:
+    """Whether the configured branch tip has a corresponding CI workflow run."""
     runner = runner or real_gh_runner
-    ok, payload, error = _gh_call(runner, ["api", f"repos/{repo}/commits/master"])
+    ok, payload, error = _gh_call(runner, ["api", f"repos/{repo}/commits/{branch}"])
     if not ok or not isinstance(payload, dict) or not payload.get("sha"):
-        return [HealthFinding("heartbeat-ci-unknown", "fast-ci", f"无法读取远端 master 或 fast-ci 运行：{error}")]
-    master_sha = str(payload["sha"])
+        return [HealthFinding("heartbeat-ci-unknown", workflow, f"无法读取远端 {branch} 或 {workflow} 运行：{error}")]
+    branch_sha = str(payload["sha"])
     ok, runs, error = _gh_call(runner, [
-        "run", "list", "--repo", repo, "--branch", "master", "--workflow", "fast-ci",
+        "run", "list", "--repo", repo, "--branch", branch, "--workflow", workflow,
         "--limit", "50", "--json", "headSha,url,createdAt,status,conclusion",
     ])
     if not ok or not isinstance(runs, list):
-        return [HealthFinding("heartbeat-ci-unknown", "fast-ci", f"无法读取 fast-ci 运行列表：{error}")]
-    if any(isinstance(run, dict) and run.get("headSha") == master_sha for run in runs):
+        return [HealthFinding("heartbeat-ci-unknown", workflow, f"无法读取 {workflow} 运行列表：{error}")]
+    if any(isinstance(run, dict) and run.get("headSha") == branch_sha for run in runs):
         return []
     return [HealthFinding(
         "heartbeat-ci-missing",
-        "fast-ci",
-        f"远端 master {master_sha[:12]} 没有对应的 fast-ci 运行（检查最近 50 次）",
+        workflow,
+        f"远端 {branch} {branch_sha[:12]} 没有对应的 {workflow} 运行（检查最近 50 次）",
     )]
+
+
+def _int_table(cfg: object, dotted: str) -> dict[str, int]:
+    table = cfg.table(dotted) if hasattr(cfg, "table") else {}
+    return {
+        str(key): value
+        for key, value in table.items()
+        if isinstance(value, int) and not isinstance(value, bool) and value > 0
+    }
 
 
 def format_summary(findings: list[HealthFinding], *, duration_seconds: float, artifact_path: Path) -> str:
@@ -244,7 +254,11 @@ def run_health(
     errors: list[str] = []
 
     heartbeats = read_heartbeats(heartbeat_path(state_dir))
-    findings.extend(heartbeat_staleness_findings(heartbeat_path(state_dir), now=now))
+    findings.extend(heartbeat_staleness_findings(
+        heartbeat_path(state_dir),
+        now=now,
+        expected_hours=_int_table(cfg, "health.heartbeat_expected_hours"),
+    ))
     findings.extend(
         HealthFinding(
             "budget-exceeded",
@@ -283,7 +297,10 @@ def run_health(
         except Exception as exc:
             findings.append(HealthFinding("drift-scan-error", "git", f"漂移扫描失败：{exc}"))
     if ci:
-        findings.extend(ci_coverage_findings(repo, runner=runner))
+        workflow = cfg.string("health.ci_workflow")
+        branch = cfg.string("health.ci_branch") or cfg.string("project.master_ref", "master") or "master"
+        if workflow:
+            findings.extend(ci_coverage_findings(repo, branch=branch, workflow=workflow, runner=runner))
 
     duration = time.monotonic() - started
     artifact = state_dir / "last-health.json"

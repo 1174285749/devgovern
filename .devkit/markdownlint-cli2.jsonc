@@ -1,0 +1,32 @@
+{
+  // Low-noise structural rules; broader markdown style cleanup is a separate decision.
+  "config": {
+    "default": false,
+    "MD009": true,
+    "MD010": true,
+    "MD011": true,
+    "MD014": true,
+    "MD018": true,
+    "MD019": true,
+    "MD020": true,
+    "MD021": true,
+    "MD023": true,
+    "MD026": true,
+    "MD027": true,
+    "MD030": true,
+    "MD035": true,
+    "MD039": true,
+    "MD042": true,
+    "MD045": true,
+    "MD046": true,
+    "MD047": true,
+    "MD048": true,
+    "MD049": true,
+    "MD051": true,
+    "MD053": true,
+    "MD054": true
+  },
+  "gitignore": true,
+  "noBanner": true,
+  "noProgress": true
+}

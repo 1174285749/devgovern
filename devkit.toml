@@ -1,0 +1,74 @@
+# devgovern self-governance configuration. The kernel stays generic; Python/pytest
+# commands are project-side configuration here.
+schema_version = 1
+
+[project]
+name = "devgovern"
+master_ref = "master"
+remote_ref = "origin/master"
+github_repo = "1174285749/devgovern"
+parallel_limit_env = "DEVGOVERN_PARALLEL_LIMIT"
+parallel_limit_default = 2
+test_lock_env = "DEVGOVERN_TEST_LOCK_HELD"
+tool_cache_name = "devgovern-tools"
+gate_cache_name = "devgovern-gate"
+break_glass_env = "DEVGOVERN_BREAK_GLASS"
+
+[commands]
+check = "make check"
+redline = ".venv/bin/python -m pytest -q tests -m redline"
+full = "make full"
+arch = ".venv/bin/python scripts/arch_check.py"
+contract_entry = "npx -y rulesync@43.12.0 generate --check --targets agentsmd,claudecode,codexcli,cursor,kilo,mimocode,devin,agentsskills --features rules,skills"
+write_registry = ".venv/bin/python scripts/check_writes.py"
+duplication = ".venv/bin/python devkit/dev_toolchain.py run jscpd -- devkit scripts tests --config .devkit/jscpd.json --baseline .devkit/jscpd-baseline.json --fail-on-new-clones"
+docs = ".venv/bin/python scripts/check_docs.py"
+
+[protected]
+manifest = ".devkit/protected.toml"
+dynamic_files_command = ".venv/bin/python scripts/redline_files.py {base}"
+
+[governance]
+drills_dir = ".devkit/drills"
+gates_file = ".devkit/gates.toml"
+
+[expiry]
+known_failures = "tests/known_failures.txt"
+scan_roots = ["devkit", "scripts", "tests"]
+source_suffixes = [".py", ".sh", ".toml", ".yaml", ".yml"]
+skip_parts = ["__pycache__", ".pytest_cache"]
+redline_override_days = 14
+protected_approval_days = 14
+
+[isolation]
+linked_dependencies = [".venv"]
+temp_prefix = "devgovern-drill"
+
+[drift]
+behind_limit = 10
+stale_commit_days = 3
+uncommitted_hours = 4
+unpushed_count_limit = 20
+unpushed_age_days = 3
+
+[health]
+ci_workflow = "fast-ci"
+ci_branch = "master"
+heartbeat_expected_hours = { push-gate = 36 }
+budget_commands = { push-gate = "make test-fast" }
+
+[gitleaks]
+baseline = ".devkit/gitleaks-baseline.json"
+
+[results]
+signal_marker = "devgovern-signal"
+
+[gate]
+static_commands = [".venv/bin/python scripts/project_static_checks.py --sha {sha}"]
+fast_command = ".venv/bin/python -m pytest -q tests --junitxml={junit}"
+rerun_command = ".venv/bin/python -m pytest -q {failed}"
+post_test_commands = []
+docs_only_command = "true"
+docs_only_patterns = ["docs/**", "*.md", "LICENSE"]
+workers = 2
+workers_env = "DEVGOVERN_GATE_WORKERS"

@@ -1,0 +1,76 @@
+# R1–R15 gate registry. Every gate has at least one destructive drill.
+
+[[gate]]
+name = "contract-entry"
+description = "R1 unique contract entry and generated AI-tool entry points"
+rule = "R1"
+
+[[gate]]
+name = "layered-gates"
+description = "R2 gates are layered by importance rather than speed"
+rule = "R2"
+
+[[gate]]
+name = "push-gate"
+description = "R3 clean checkout, content cache and machine-wide test lock"
+rule = "R3"
+
+[[gate]]
+name = "signal-routing"
+description = "R4 failure/flaky/timeout/budget signals have a destination"
+rule = "R4"
+
+[[gate]]
+name = "protected-files"
+description = "R5 baselines and redline tests can only tighten"
+rule = "R5"
+
+[[gate]]
+name = "unregistered-write-guard"
+description = "R6 write operations are registered before they spread"
+rule = "R6"
+
+[[gate]]
+name = "expiry-scan"
+description = "R7 temporary exceptions and compatibility layers expire"
+rule = "R7"
+
+[[gate]]
+name = "architecture-first"
+description = "R8 project-declared architecture boundaries"
+rule = "R8"
+
+[[gate]]
+name = "secret-scan"
+description = "R9 no secrets enter the repository"
+rule = "R9"
+
+[[gate]]
+name = "duplication-ratchet"
+description = "R10 no new duplicated code"
+rule = "R10"
+
+[[gate]]
+name = "health-check"
+description = "R11 heartbeat, budget, drill, expiry and drift health checks"
+rule = "R11"
+
+[[gate]]
+name = "parallel-isolation"
+description = "R12 parallel isolation and visible in-flight work"
+rule = "R12"
+
+[[gate]]
+name = "adr-grill-record"
+description = "R13 major decisions have challenge records"
+rule = "R13"
+
+[[gate]]
+name = "lightweight-docs"
+description = "R14 documents stay lightweight and finishable"
+rule = "R14"
+
+[[gate]]
+name = "backlog-ledger"
+description = "R15 deferred items live in one visible ledger"
+rule = "R15"
