@@ -70,16 +70,14 @@ def git_common_dir(root: Path) -> Path | None:
 def cache_dir(root: Path) -> Path:
     """Shared cache for the pinned binary.
 
-    Anchored at the git common dir of the repository this script lives in (worktrees share one
-    ``.git``), so the download happens once per machine no matter which repository is scanned.
-    Falls back to the scan target's git dir, then to a user-level cache.
+    Anchored at the scan target's git common dir (worktrees share one ``.git``), so the
+    download happens once per repository no matter which worktree is scanned.  Falls back
+    to a user-level cache.  The kernel's own install location is deliberately not an
+    anchor: after packaging it lives in site-packages, which is meaningless for caching.
     """
     anchors: list[Path] = []
-    script_repo = git_common_dir(Path(__file__).resolve().parent)
-    if script_repo is not None:
-        anchors.append(script_repo)
     target_repo = git_common_dir(root)
-    if target_repo is not None and target_repo not in anchors:
+    if target_repo is not None:
         anchors.append(target_repo)
     cache_name = load_config(root).string("project.tool_cache_name", "devkit-tools") or "devkit-tools"
     for anchor in anchors:
